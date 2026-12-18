@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Диспетчер Сраки</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Заголовок окна -->
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="tb-left" data-tauri-drag-region>
+      <img src="icon.png" alt="" class="tb-icon" />
+      <span data-tauri-drag-region>Диспетчер Сраки</span>
+    </div>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="Поиск по имени, PID, пути или порту" spellcheck="false" />
+      <kbd>Ctrl+F</kbd>
+    </label>
+    <div class="tb-right">
+      <button class="wbtn" id="w-min" title="Свернуть"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
+      <button class="wbtn" id="w-max" title="Развернуть"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
+      <button class="wbtn close" id="w-close" title="Закрыть"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
+    </div>
+  </header>
+
+  <!-- Вкладки -->
+  <nav class="tabs">
+    <button class="tab on" data-tab="procs">Процессы</button>
+    <button class="tab" data-tab="perf">Производительность</button>
+    <button class="tab" data-tab="net">Подключения</button>
+    <button class="tab" data-tab="hist">История</button>
+    <button class="tab" data-tab="startup">Автозагрузка</button>
+    <button class="tab" data-tab="files">Занятые файлы</button>
+    <button class="tab" data-tab="settings">Параметры</button>
+    <button class="tab" data-tab="about">О программе</button>
+    <span class="grow"></span>
+    <div class="tools" id="proc-tools">
+      <div class="seg" id="view">
+        <button data-v="groups" title="Группы"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+        <button data-v="tree" title="Дерево"><svg viewBox="0 0 24 24"><path d="M5 5h8M9 10h10M9 15h10M9 20h6M7 5v15"/></svg></button>
+        <button data-v="flat" title="Список"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/></svg></button>
+      </div>
+      <button class="ibtn" id="toggle-details" title="Панель сведений"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></svg></button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ================= Процессы ================= -->
+    <section class="page on" id="procs">
+      <div class="strip" id="strip">
+        <div class="metric" data-k="cpu"><div class="m-h"><i></i>ЦП<span class="m-scale">100%</span></div><div class="m-v"><b>0</b><small>%</small></div><div class="m-sub"></div><canvas height="56"></canvas></div>
+        <div class="metric" data-k="mem"><div class="m-h"><i></i>Память<span class="m-scale"></span></div><div class="m-v"><b>0</b><small></small></div><div class="m-sub"></div><canvas height="56"></canvas></div>
+        <div class="metric" data-k="disk"><div class="m-h"><i></i>Диск<span class="m-scale"></span></div><div class="m-v"><b>0</b><small></small></div><div class="m-sub"></div><canvas height="56"></canvas></div>
+        <div class="metric" data-k="net"><div class="m-h"><i></i>Сеть<span class="m-scale"></span></div><div class="m-v"><b>0</b><small></small></div><div class="m-sub"></div><canvas height="56"></canvas></div>
+        <div class="metric" data-k="gpu"><div class="m-h"><i></i>GPU<span class="m-scale">100%</span></div><div class="m-v"><b>—</b><small>%</small></div><div class="m-sub"></div><canvas height="56"></canvas></div>
+      </div>
+
+      <div class="split">
+        <div class="panel table-panel">
+          <div class="table-wrap" id="p-wrap">
+            <table class="grid" id="p-table">
+              <thead>
+                <tr>
+                  <th data-k="name" class="l name-h"><div class="tt" id="t-count">0 процессов</div><div>Имя</div></th>
+                  <th data-k="pid" class="pid-h"><div class="tt">&nbsp;</div><div>PID</div></th>
+                  <th data-k="cpu"><div class="tt" id="t-cpu">0%</div><div>ЦП</div></th>
+                  <th data-k="mem"><div class="tt" id="t-mem">0%</div><div>Память</div></th>
+                  <th data-k="read"><div class="tt" id="t-read">0</div><div>Чтение с диска</div></th>
+                  <th data-k="write"><div class="tt" id="t-write">0</div><div>Запись на диск</div></th>
+                  <th data-k="io"><div class="tt" id="t-io">0</div><div>I/O</div></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <aside class="panel details" id="details"></aside>
+      </div>
+    </section>
+
+    <!-- ================= Производительность ================= -->
+    <section class="page" id="perf">
+      <div class="perf-grid">
+        <div class="card wide">
+          <div class="card-h"><i class="dot" style="--c:var(--c-cpu)"></i><b>Процессор</b><span id="cpu-brand"></span><span class="grow"></span><em id="cpu-now">0%</em></div>
+          <canvas id="c-cpu" height="180"></canvas>
+          <div class="sub"><span id="cpu-freq"></span><span id="cpu-up"></span></div>
+          <div class="cores" id="cores"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><i class="dot" style="--c:var(--c-mem)"></i><b>Память</b><span class="grow"></span><em id="mem-now">0%</em></div>
+          <canvas id="c-mem" height="130"></canvas>
+          <div class="sub"><span id="mem-detail"></span><span id="swap-detail"></span></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><i class="dot" style="--c:var(--c-gpu)"></i><b>Видеокарта</b><span id="gpu-name"></span><span class="grow"></span><em id="gpu-now">—</em></div>
+          <canvas id="c-gpu" height="130"></canvas>
+          <div class="sub"><span id="gpu-detail">Видеокарта NVIDIA не найдена</span></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><i class="dot" style="--c:var(--c-disk)"></i><b>Диск</b><span class="legend"><i style="--c:var(--c-disk)"></i>чтение <i style="--c:var(--accent)"></i>запись</span><span class="grow"></span><em id="disk-now">0</em></div>
+          <canvas id="c-disk" height="130"></canvas>
+          <div class="volumes" id="volumes"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><i class="dot" style="--c:var(--c-net)"></i><b>Сеть</b><span class="legend"><i style="--c:var(--c-net)"></i>приём <i style="--c:var(--accent)"></i>отдача</span><span class="grow"></span><em id="net-now">0</em></div>
+          <canvas id="c-net" height="130"></canvas>
+          <div class="temps" id="temps"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Подключения ================= -->
+    <section class="page" id="net">
+      <div class="bar">
+        <label class="check"><input type="checkbox" id="n-listen" /> Только слушающие порты</label>
+        <label class="check"><input type="checkbox" id="n-nolocal" /> Скрыть локальные</label>
+        <span class="grow"></span>
+        <span class="hint" id="n-count"></span>
+      </div>
+      <div class="panel table-panel">
+        <div class="table-wrap">
+          <table class="grid" id="n-table">
+            <thead><tr><th class="l">Процесс</th><th class="l">Протокол</th><th class="l">Локальный адрес</th><th class="l">Удалённый адрес</th><th class="l">Состояние</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= История ================= -->
+    <section class="page" id="hist">
+      <div class="bar">
+        <div class="seg text" id="h-range">
+          <button data-s="3600" class="on">1 час</button>
+          <button data-s="21600">6 часов</button>
+          <button data-s="86400">Сутки</button>
+          <button data-s="604800">Неделя</button>
+          <button data-s="2592000">30 дней</button>
+        </div>
+        <span class="grow"></span>
+        <span class="hint">Кликни по графику — покажу, кто грузил ПК в тот момент</span>
+      </div>
+      <div class="card">
+        <div class="card-h"><b>Нагрузка, %</b><span class="legend"><i style="--c:var(--c-cpu)"></i>ЦП <i style="--c:var(--c-mem)"></i>Память <i style="--c:var(--c-gpu)"></i>GPU</span></div>
+        <canvas id="h-load" height="200" class="clickable"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-h"><b>Диск и сеть</b><span class="legend"><i style="--c:var(--c-disk)"></i>диск <i style="--c:var(--c-net)"></i>сеть</span></div>
+        <canvas id="h-io" height="120" class="clickable"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-h"><b id="h-top-title">Кто грузил за период</b><span class="grow"></span><button class="btn small" id="h-top-reset" hidden>Весь период</button></div>
+        <table class="grid compact" id="h-top">
+          <thead><tr><th class="l">Процесс</th><th>ЦП в среднем</th><th>ЦП пик</th><th>Память в среднем</th><th>Память пик</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= Автозагрузка ================= -->
+    <section class="page" id="startup">
+      <div class="bar">
+        <span class="hint">Программы, которые стартуют вместе с Windows. Выключение работает так же, как в стандартном Диспетчере задач.</span>
+        <span class="grow"></span>
+        <button class="btn" id="st-refresh">Обновить</button>
+      </div>
+      <div class="panel table-panel">
+        <div class="table-wrap">
+          <table class="grid" id="st-table">
+            <thead><tr><th class="l" style="width:60px">Вкл.</th><th class="l">Название</th><th class="l">Команда</th><th class="l">Где записано</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Занятые файлы ================= -->
+    <section class="page" id="files">
+      <div class="drop" id="drop">
+        <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></div>
+        <b>Перетащи сюда файл или папку</b>
+        <span>Покажу, какие процессы их держат и не дают удалить или переименовать</span>
+        <div class="drop-form">
+          <input id="f-path" placeholder="…или вставь путь, например C:\Users\me\Desktop\file.docx" />
+          <button class="btn primary" id="f-check">Проверить</button>
+        </div>
+      </div>
+      <div class="card" id="f-result" hidden>
+        <div class="card-h"><b id="f-title"></b></div>
+        <table class="grid compact" id="f-table">
+          <thead><tr><th class="l">Процесс</th><th>PID</th><th class="l">Служба</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= Параметры ================= -->
+    <section class="page" id="settings">
+      <div class="settings">
+        <div class="card">
+          <h3>Горячая клавиша</h3>
+          <p class="hint">Открывает и прячет окно из любой программы, даже когда оно свёрнуто в трей.</p>
+          <div class="hk-row">
+            <div class="hk" id="hk-view" tabindex="0">—</div>
+            <button class="btn" id="hk-rec">Изменить</button>
+            <button class="btn" id="hk-clear">Отключить</button>
+          </div>
+          <p class="hint" id="hk-hint"></p>
+        </div>
+
+        <div class="card">
+          <h3>Тема</h3>
+          <div class="themes" id="themes"></div>
+          <div class="custom" id="custom">
+            <h4>Своя тема</h4>
+            <p class="hint">Меняй любой цвет — тема сразу переключится на «Свою».</p>
+            <div class="pickers" id="pickers"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Поведение</h3>
+          <label class="row"><span class="sw"><input type="checkbox" id="o-autostart"><i></i></span>Запускать вместе с Windows (свёрнутым в трей)</label>
+          <label class="row"><span class="sw"><input type="checkbox" id="o-tray"><i></i></span>Крестик сворачивает в трей, а не закрывает программу</label>
+          <label class="row">Обновлять данные
+            <select id="o-refresh">
+              <option value="500">каждые 0,5 с</option>
+              <option value="1000">каждую секунду</option>
+              <option value="2000">каждые 2 с</option>
+              <option value="5000">каждые 5 с</option>
+            </select>
+          </label>
+          <div class="row buttons">
+            <button class="btn" id="o-admin">Перезапустить от администратора</button>
+            <button class="btn danger" id="o-quit">Выйти из программы</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= О программе ================= -->
+    <section class="page" id="about">
+      <div class="about">
+        <img src="icon.png" alt="" />
+        <h1>Диспетчер Сраки</h1>
+        <p class="ver">Версия <span id="ver">0.2.0</span></p>
+        <p>Свой диспетчер задач для Windows: процессы с иконками, графики, история нагрузки за 30 дней, порты, занятые файлы и автозагрузка.</p>
+        <p class="hint">Rust + Tauri 2. Данные никуда не отправляются — всё хранится на этом компьютере.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Строка состояния -->
+  <footer class="status">
+    <span class="pill">v<span id="st-ver">0.2.0</span></span>
+    <span id="st-procs"></span>
+    <span id="st-apps"></span>
+    <span id="st-up"></span>
+    <span class="grow"></span>
+    <span id="st-refresh-label" class="pill dot-live">Обновление каждые 1 с</span>
+    <span id="st-admin"></span>
+  </footer>
+
+  <div class="menu" id="ctx"></div>
+  <div class="toast" id="toast"></div>
+  <div class="tip" id="tip"></div>
+  <script src="app.js"></script>
+</body>
+</html>

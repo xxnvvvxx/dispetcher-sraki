@@ -1,0 +1,60 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dispetcher Sraki",
+  "version": "0.2.0",
+  "identifier": "com.xxnvvvxx.dispetcher-sraki",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Диспетчер Сраки",
+        "width": 1360,
+        "height": 840,
+        "minWidth": 1000,
+        "minHeight": 640,
+        "decorations": false,
+        "transparent": false,
+        "shadow": true,
+        "visible": false,
+        "center": true,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": [
+          "Russian"
+        ],
+        "displayLanguageSelector": false,
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "startMenuFolder": "Диспетчер Сраки"
+      }
+    },
+    "publisher": "xxnvvvxx",
+    "copyright": "© 2026 xxnvvvxx",
+    "shortDescription": "Диспетчер Сраки",
+    "longDescription": "Свой диспетчер задач для Windows"
+  }
+}
