@@ -81,3 +81,9 @@ MIT — см. файл [LICENSE](LICENSE).
 3. Через ~10 минут программа у всех сама предложит обновиться.
 
 Нужен секрет `TAURI_SIGNING_PRIVATE_KEY` (Settings → Secrets and variables → Actions). Ключ в репозиторий не класть.
+
+## Благодарности
+
+Идея показывать заряд беспроводных устройств на панели задач — из проекта
+[Wireless Device Battery Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) от [krisgfx9](https://github.com/krisgfx9).
+Код оттуда не использовался: в Диспетчере Сраки своя реализация.
