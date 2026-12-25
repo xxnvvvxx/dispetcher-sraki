@@ -38,8 +38,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
-          releaseName: Диспетчер Сраки v__VERSION__
-          releaseBody: Новая версия. Обновится само — в программе: Параметры → Обновления.
+          releaseName: "Диспетчер Сраки v__VERSION__"
+          releaseBody: "Новая версия. Обновится само — в программе: Параметры → Обновления."
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
