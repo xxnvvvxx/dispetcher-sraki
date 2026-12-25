@@ -305,3 +305,5 @@ canvas.clickable { cursor: crosshair; }
 .upd-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 .upd-pill { background: var(--accent); color: #fff; border: 0; cursor: default; }
 .hint.warn { color: #e0962a; }
+.diag { margin: 0; max-height: 320px; overflow: auto; font: 11.5px/1.5 Consolas, "Cascadia Mono", monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; white-space: pre; user-select: text; }
+.card-h .grow { flex: 1; }

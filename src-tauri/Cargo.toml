@@ -1,6 +1,6 @@
 [package]
 name = "dispetcher-sraki"
-version = "0.3.0"
+version = "0.3.1"
 description = "Диспетчер Сраки — свой диспетчер задач для Windows"
 edition = "2021"
 
@@ -38,6 +38,9 @@ windows = { version = "0.61", features = [
   "Win32_Devices_DeviceAndDriverInstallation",
   "Win32_Devices_Properties",
   "Win32_UI_Input_XboxController",
+  "Win32_Devices_HumanInterfaceDevice",
+  "Win32_System_IO",
+  "Win32_Security",
 ] }
 
 [profile.release]

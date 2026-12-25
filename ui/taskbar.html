@@ -31,7 +31,7 @@
     try {
       const d = await invoke("bar_data");
       const html = d.items.map((b) =>
-        `<span class="it${b.level <= 15 ? " low" : ""}" title="${esc(b.name)}"><svg viewBox="0 0 24 24">${ICON[b.kind] || ICON.other}</svg>${b.approx ? "≈" : ""}${b.level}%</span>`).join("");
+        `<span class="it${b.level <= 15 ? " low" : ""}" title="${esc(b.name)}"><svg viewBox="0 0 24 24">${ICON[b.kind] || ICON.other}</svg>${b.charging ? "⚡" : ""}${b.approx ? "≈" : ""}${b.level}%</span>`).join("");
       document.body.classList.toggle("light", !!d.light);
       if (html !== last) {
         last = html;

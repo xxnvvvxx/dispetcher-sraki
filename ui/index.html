@@ -203,9 +203,14 @@
       <div class="bar">
         <span class="hint">Заряд беспроводных мышек, наушников, клавиатур и геймпадов. Проценты показываются прямо на панели задач, а когда заряд падает — придёт уведомление.</span>
         <span class="grow"></span>
+        <button class="btn" id="bat-diag">Диагностика</button>
         <button class="btn" id="bat-refresh">Обновить</button>
       </div>
       <div class="bat-grid" id="bat-grid"></div>
+      <div class="card" id="bat-diag-card" hidden>
+        <div class="card-h"><b>Все HID-устройства</b><span>Если твоего девайса нет в списке выше — скопируй это и скинь, добавлю протокол под модель</span><span class="grow"></span><button class="btn small" id="bat-diag-copy">Скопировать</button></div>
+        <pre class="diag" id="bat-diag-out">Ищу…</pre>
+      </div>
       <div class="card bat-opts">
         <label class="row"><span class="sw"><input type="checkbox" id="o-batbar"><i></i></span>Показывать заряд на панели задач (рядом с часами)</label>
         <label class="row">Сдвинуть надпись влево, если наезжает на значки
@@ -226,7 +231,7 @@
             <option value="30">30%</option>
           </select>
         </label>
-        <p class="hint">Видно всё, что подключено по Bluetooth и показывает заряд в параметрах Windows, плюс геймпады Xbox. Мышки на своём USB-приёмнике (Logitech Lightspeed, Razer HyperSpeed и т.п.) Windows сама не отдаёт — для них нужен отдельный драйвер под конкретную модель.</p>
+        <p class="hint">Видно: Bluetooth-устройства (как в параметрах Windows), геймпады Xbox, Logitech на приёмниках Lightspeed/Unifying/Bolt, Razer HyperSpeed и любые устройства на приёмнике 2.4 ГГц, которые отдают заряд по стандарту HID. Если чего-то нет — жми «Диагностика».</p>
       </div>
     </section>
 
@@ -258,7 +263,7 @@
           <h3>Обновления</h3>
           <p class="hint">Новые версии приходят с GitHub. Ставятся в один клик, настройки и история сохраняются.</p>
           <div class="upd">
-            <div class="upd-info"><b id="upd-title">Версия <span class="cur-ver">0.3.0</span></b><span id="upd-sub" class="hint"></span></div>
+            <div class="upd-info"><b id="upd-title">Версия <span class="cur-ver">0.3.1</span></b><span id="upd-sub" class="hint"></span></div>
             <button class="btn" id="upd-check">Проверить обновления</button>
             <button class="btn primary" id="upd-install" hidden>Обновить</button>
           </div>
@@ -299,7 +304,7 @@
       <div class="about">
         <img src="icon.png" alt="" />
         <h1>Диспетчер Сраки</h1>
-        <p class="ver">Версия <span id="ver">0.3.0</span></p>
+        <p class="ver">Версия <span id="ver">0.3.1</span></p>
         <p>Свой диспетчер задач для Windows: процессы с иконками, графики, история нагрузки за 30 дней, порты, занятые файлы и автозагрузка.</p>
         <p class="hint">Идея показа заряда устройств на панели задач — Wireless Device Battery Monitor от krisgfx9 (github.com/krisgfx9).</p>
         <p class="hint">Rust + Tauri 2. Данные никуда не отправляются — всё хранится на этом компьютере.</p>
@@ -309,7 +314,7 @@
 
   <!-- Строка состояния -->
   <footer class="status">
-    <span class="pill">v<span id="st-ver">0.3.0</span></span>
+    <span class="pill">v<span id="st-ver">0.3.1</span></span>
     <span id="st-procs"></span>
     <span id="st-apps"></span>
     <span id="st-up"></span>

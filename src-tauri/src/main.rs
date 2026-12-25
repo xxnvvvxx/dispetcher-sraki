@@ -3,6 +3,7 @@
 
 mod battery;
 mod gpu;
+mod hid;
 mod history;
 mod ports;
 mod procmeta;
@@ -393,6 +394,12 @@ fn start_taskbar_thread(app: AppHandle, store: Arc<RwLock<Vec<battery::Battery>>
         .ok();
 }
 
+/// Все HID-устройства (для диагностики: VID/PID приёмника, есть ли стандартный заряд).
+#[tauri::command]
+async fn hid_devices() -> Result<Vec<hid::HidInfo>, String> {
+    blocking(hid::list).await
+}
+
 #[tauri::command]
 fn refresh_batteries(state: State<AppState>) {
     state.battery_kick.store(true, Ordering::Relaxed);
@@ -667,6 +674,7 @@ fn main() {
             set_taskmgr,
             batteries,
             refresh_batteries,
+            hid_devices,
             bar_data,
             taskbar_width,
             show_main_window,

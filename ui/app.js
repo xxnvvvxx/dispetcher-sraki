@@ -1196,10 +1196,10 @@ function renderBatteries() {
       const lc = batColor(b);
       return `<div class="bat${b.connected ? "" : " off"}" style="--lc:${lc}">
         <div class="bat-h"><div class="bat-ic"><svg viewBox="0 0 24 24">${BAT_ICONS[b.kind] || BAT_ICONS.other}</svg></div>
-          <div class="bat-name"><b title="${esc(b.name)}">${esc(b.name)}</b><span>${BAT_KIND[b.kind] || "Устройство"} · ${b.source === "xbox" ? "Xbox" : "Bluetooth"}</span></div>
-          <div class="bat-lvl">${b.approx ? "≈" : ""}${b.level}%</div></div>
+          <div class="bat-name"><b title="${esc(b.name)}">${esc(b.name)}</b><span>${BAT_KIND[b.kind] || "Устройство"} · ${b.source === "xbox" ? "Xbox" : b.source === "usb" ? "USB-приёмник" : "Bluetooth"}</span></div>
+          <div class="bat-lvl">${b.charging ? "⚡" : ""}${b.approx ? "≈" : ""}${b.level}%</div></div>
         <div class="bat-meter"><i style="width:${b.level}%"></i></div>
-        <div class="bat-f"><span>${b.connected ? (b.level <= (S.battery_low || 15) ? "Пора заряжать" : "Подключено") : "Не подключено — последнее значение"}</span>
+        <div class="bat-f"><span>${b.connected ? (b.charging ? "Заряжается" : b.level <= (S.battery_low || 15) ? "Пора заряжать" : "Подключено") : "Не подключено — последнее значение"}</span>
           ${b.connected && (S.battery_bar !== false || S.battery_tray) ? `<label><span class="sw"><input type="checkbox" data-bat="${esc(b.id)}" ${hidden.has(b.id) ? "" : "checked"}><i></i></span>показывать</label>` : ""}</div>
       </div>`;
     }).join("") : `<div class="bat-empty"><b>Беспроводных устройств с зарядом не видно</b>Подключи мышку, наушники или геймпад по Bluetooth — заряд появится здесь и на панели задач.</div>`;
@@ -1209,6 +1209,20 @@ function renderBatteries() {
 }
 
 $("#bat-refresh").onclick = () => loadBatteries(true);
+$("#bat-diag").onclick = async () => {
+  const card = $("#bat-diag-card");
+  card.hidden = !card.hidden;
+  if (card.hidden) return;
+  $("#bat-diag-out").textContent = "Ищу…";
+  try {
+    const list = (await invoke("hid_devices")) || [];
+    $("#bat-diag-out").textContent = list.length
+      ? "VID:PID     Page:Usage  In/Out/Feat  Заряд  Название\n" + list.map((d) =>
+          `${d.vid}:${d.pid}   ${d.usage_page}:${d.usage}   ${String(d.input_len).padStart(3)}/${String(d.output_len).padStart(3)}/${String(d.feature_len).padStart(3)}  ${d.has_battery_usage ? "да   " : "—    "}  ${d.product || "(без имени)"}`).join("\n")
+      : "HID-устройств не найдено";
+  } catch (e) { $("#bat-diag-out").textContent = String(e); }
+};
+$("#bat-diag-copy").onclick = () => navigator.clipboard.writeText($("#bat-diag-out").textContent).then(() => toast("Скопировано — кидай в чат"), fail);
 $("#bat-grid").addEventListener("change", (e) => {
   const id = e.target.dataset.bat;
   if (!id) return;

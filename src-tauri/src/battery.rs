@@ -20,11 +20,13 @@ pub struct Battery {
     pub kind: String,
     /// 0–100
     pub level: u8,
-    /// Уровень приблизительный (XInput)
+    /// Уровень приблизительный (XInput, напряжение)
     pub approx: bool,
+    /// Сейчас заряжается
+    pub charging: bool,
     /// false — устройство спарено, но сейчас не подключено (заряд может быть старым)
     pub connected: bool,
-    /// bluetooth / xbox
+    /// bluetooth / xbox / usb (свой приёмник 2.4 ГГц или провод)
     pub source: String,
 }
 
@@ -110,6 +112,7 @@ mod imp {
                     name: name.clone(),
                     level,
                     approx: false,
+                    charging: false,
                     connected: connected.unwrap_or(true),
                     source: "bluetooth".into(),
                 };
@@ -159,6 +162,7 @@ mod imp {
                     kind: "gamepad".into(),
                     level,
                     approx: true,
+                    charging: false,
                     connected: true,
                     source: "xbox".into(),
                 });
@@ -169,6 +173,10 @@ mod imp {
 
     pub fn read_all() -> Vec<Battery> {
         let mut v = bluetooth();
+        // Устройства на своём USB-приёмнике: Logitech, Razer, стандартный заряд HID.
+        if let Ok(usb) = std::panic::catch_unwind(crate::hid::read_all) {
+            v.extend(usb);
+        }
         // Xbox-геймпад по Bluetooth уже есть в списке с точным процентом — XInput тогда не дублируем.
         let has_bt_pad = v.iter().any(|b| b.kind == "gamepad" && b.connected);
         if !has_bt_pad {
