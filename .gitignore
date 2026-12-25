@@ -1,0 +1,18 @@
+# Зависимости
+node_modules/
+
+# Сборка Rust/Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Логи и временные файлы
+*.log
+npm-debug.log*
+*.tmp
+
+# Редакторы и система
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

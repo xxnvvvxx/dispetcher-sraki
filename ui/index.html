@@ -33,6 +33,7 @@
     <button class="tab" data-tab="hist">История</button>
     <button class="tab" data-tab="startup">Автозагрузка</button>
     <button class="tab" data-tab="files">Занятые файлы</button>
+    <button class="tab" data-tab="devices">Устройства</button>
     <button class="tab" data-tab="settings">Параметры</button>
     <button class="tab" data-tab="about">О программе</button>
     <span class="grow"></span>
@@ -197,6 +198,38 @@
       </div>
     </section>
 
+    <!-- ================= Устройства ================= -->
+    <section class="page" id="devices">
+      <div class="bar">
+        <span class="hint">Заряд беспроводных мышек, наушников, клавиатур и геймпадов. Проценты показываются прямо на панели задач, а когда заряд падает — придёт уведомление.</span>
+        <span class="grow"></span>
+        <button class="btn" id="bat-refresh">Обновить</button>
+      </div>
+      <div class="bat-grid" id="bat-grid"></div>
+      <div class="card bat-opts">
+        <label class="row"><span class="sw"><input type="checkbox" id="o-batbar"><i></i></span>Показывать заряд на панели задач (рядом с часами)</label>
+        <label class="row">Сдвинуть надпись влево, если наезжает на значки
+          <select id="o-batoff">
+            <option value="0">не сдвигать</option>
+            <option value="40">на 40 px</option>
+            <option value="80">на 80 px</option>
+            <option value="120">на 120 px</option>
+            <option value="200">на 200 px</option>
+          </select>
+        </label>
+        <label class="row"><span class="sw"><input type="checkbox" id="o-battray"><i></i></span>Ещё и отдельными значками в трее</label>
+        <label class="row">Предупреждать, когда заряд ниже
+          <select id="o-batlow">
+            <option value="10">10%</option>
+            <option value="15">15%</option>
+            <option value="20">20%</option>
+            <option value="30">30%</option>
+          </select>
+        </label>
+        <p class="hint">Видно всё, что подключено по Bluetooth и показывает заряд в параметрах Windows, плюс геймпады Xbox. Мышки на своём USB-приёмнике (Logitech Lightspeed, Razer HyperSpeed и т.п.) Windows сама не отдаёт — для них нужен отдельный драйвер под конкретную модель.</p>
+      </div>
+    </section>
+
     <!-- ================= Параметры ================= -->
     <section class="page" id="settings">
       <div class="settings">
@@ -222,9 +255,29 @@
         </div>
 
         <div class="card">
+          <h3>Обновления</h3>
+          <p class="hint">Новые версии приходят с GitHub. Ставятся в один клик, настройки и история сохраняются.</p>
+          <div class="upd">
+            <div class="upd-info"><b id="upd-title">Версия <span class="cur-ver">0.3.0</span></b><span id="upd-sub" class="hint"></span></div>
+            <button class="btn" id="upd-check">Проверить обновления</button>
+            <button class="btn primary" id="upd-install" hidden>Обновить</button>
+          </div>
+          <div class="upd-bar" id="upd-bar" hidden><i></i></div>
+          <label class="row"><span class="sw"><input type="checkbox" id="o-autoupd"><i></i></span>Проверять при запуске</label>
+        </div>
+
+        <div class="card">
+          <h3>Вместо Диспетчера задач Windows</h3>
+          <p class="hint">Ctrl+Shift+Esc, «Диспетчер задач» в меню панели задач и в Ctrl+Alt+Del будут открывать Диспетчер Сраки. Windows один раз спросит права администратора.</p>
+          <label class="row"><span class="sw"><input type="checkbox" id="o-taskmgr"><i></i></span>Открывать Диспетчер Сраки по Ctrl+Shift+Esc</label>
+          <p class="hint warn" id="tm-hint">Перед удалением программы выключи этот пункт, иначе Ctrl+Shift+Esc перестанет открывать что-либо.</p>
+        </div>
+
+        <div class="card">
           <h3>Поведение</h3>
           <label class="row"><span class="sw"><input type="checkbox" id="o-autostart"><i></i></span>Запускать вместе с Windows (свёрнутым в трей)</label>
           <label class="row"><span class="sw"><input type="checkbox" id="o-tray"><i></i></span>Крестик сворачивает в трей, а не закрывает программу</label>
+          <label class="row"><span class="sw"><input type="checkbox" id="o-prio"><i></i></span>Высокий приоритет (не тормозить, когда ПК загружен на 100%)</label>
           <label class="row">Обновлять данные
             <select id="o-refresh">
               <option value="500">каждые 0,5 с</option>
@@ -246,7 +299,7 @@
       <div class="about">
         <img src="icon.png" alt="" />
         <h1>Диспетчер Сраки</h1>
-        <p class="ver">Версия <span id="ver">0.2.0</span></p>
+        <p class="ver">Версия <span id="ver">0.3.0</span></p>
         <p>Свой диспетчер задач для Windows: процессы с иконками, графики, история нагрузки за 30 дней, порты, занятые файлы и автозагрузка.</p>
         <p class="hint">Rust + Tauri 2. Данные никуда не отправляются — всё хранится на этом компьютере.</p>
       </div>
@@ -255,10 +308,12 @@
 
   <!-- Строка состояния -->
   <footer class="status">
-    <span class="pill">v<span id="st-ver">0.2.0</span></span>
+    <span class="pill">v<span id="st-ver">0.3.0</span></span>
     <span id="st-procs"></span>
     <span id="st-apps"></span>
     <span id="st-up"></span>
+    <span id="st-bat"></span>
+    <button class="pill upd-pill" id="st-upd" hidden></button>
     <span class="grow"></span>
     <span id="st-refresh-label" class="pill dot-live">Обновление каждые 1 с</span>
     <span id="st-admin"></span>

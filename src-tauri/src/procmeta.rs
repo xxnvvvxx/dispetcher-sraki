@@ -48,7 +48,7 @@ mod imp {
     use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
     use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
     use windows::Win32::UI::WindowsAndMessaging::{
-        DestroyIcon, EnumWindows, GetIconInfo, GetWindow, GetWindowLongW, GetWindowTextLengthW,
+        DestroyIcon, EnumWindows, GetIconInfo, GetWindow, GetWindowLongW, InternalGetWindowText,
         GetWindowThreadProcessId, IsWindowVisible, GWL_EXSTYLE, GW_OWNER, HICON, ICONINFO,
         WS_EX_TOOLWINDOW,
     };
@@ -195,8 +195,11 @@ mod imp {
 
     unsafe extern "system" fn enum_cb(hwnd: HWND, lp: LPARAM) -> BOOL {
         let set = &mut *(lp.0 as *mut HashSet<u32>);
+        // InternalGetWindowText не шлёт сообщений окну, поэтому не виснет
+        // на зависших программах (GetWindowTextLength под нагрузкой мог блокировать).
+        let mut title = [0u16; 2];
         if IsWindowVisible(hwnd).as_bool()
-            && GetWindowTextLengthW(hwnd) > 0
+            && InternalGetWindowText(hwnd, &mut title) > 0
             && GetWindow(hwnd, GW_OWNER).map(|h| h.is_invalid()).unwrap_or(true)
             && (GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0) == 0
         {

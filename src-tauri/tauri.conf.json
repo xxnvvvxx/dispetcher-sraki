@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Dispetcher Sraki",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "com.xxnvvvxx.dispetcher-sraki",
   "build": {
     "frontendDist": "../ui"
@@ -22,6 +22,24 @@
         "visible": false,
         "center": true,
         "dragDropEnabled": true
+      },
+      {
+        "label": "batbar",
+        "title": "DispetcherSrakiBatBar",
+        "url": "taskbar.html",
+        "width": 120,
+        "height": 40,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "focusable": false,
+        "visible": false
       }
     ],
     "security": {
@@ -55,6 +73,18 @@
     "publisher": "xxnvvvxx",
     "copyright": "© 2026 xxnvvvxx",
     "shortDescription": "Диспетчер Сраки",
-    "longDescription": "Свой диспетчер задач для Windows"
+    "longDescription": "Свой диспетчер задач для Windows",
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIwNzE2MUZERkRENDQ0MUIKUldRYlJOVDkvV0Z4c0FrNk5veStmc2JqbHRJWDgzbVRMdmsxMVllQkZtbzRMUVJOb2ljMGZYc0IK",
+      "endpoints": [
+        "https://github.com/xxnvvvxx/dispetcher-sraki/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

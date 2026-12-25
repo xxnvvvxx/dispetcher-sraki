@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; cursor: default; }
+  body { font: 12px "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #fff; }
+  #bar { display: inline-flex; align-items: center; height: 100%; padding: 0 4px; gap: 14px; white-space: nowrap; }
+  body.light { color: #1b1b1b; }
+  .it { display: inline-flex; align-items: center; gap: 5px; }
+  .it svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .it.low { color: #ff5a5f; }
+  body.light .it.low { color: #d0262c; }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<script>
+  const T = window.__TAURI__;
+  const invoke = (c, a) => T.core.invoke(c, a);
+  const ICON = {
+    mouse: '<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3"/>',
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+    gamepad: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.6a2.5 2.5 0 0 1-4.4 1.1L14.5 15h-5L8 17.2a2.5 2.5 0 0 1-4.4-1.1L3 12.5A4 4 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3"/>',
+    other: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/>',
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let last = "";
+  async function tick() {
+    try {
+      const d = await invoke("bar_data");
+      const html = d.items.map((b) =>
+        `<span class="it${b.level <= 15 ? " low" : ""}" title="${esc(b.name)}"><svg viewBox="0 0 24 24">${ICON[b.kind] || ICON.other}</svg>${b.approx ? "≈" : ""}${b.level}%</span>`).join("");
+      document.body.classList.toggle("light", !!d.light);
+      if (html !== last) {
+        last = html;
+        document.getElementById("bar").innerHTML = html;
+      }
+      await invoke("taskbar_width", { width: Math.ceil(document.getElementById("bar").getBoundingClientRect().width) });
+    } catch (e) {}
+  }
+  document.addEventListener("click", () => invoke("show_main_window"));
+  tick();
+  setInterval(tick, 3000);
+</script>
+</body>
+</html>

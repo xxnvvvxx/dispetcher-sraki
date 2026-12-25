@@ -22,6 +22,20 @@ pub struct Settings {
     pub details: bool,
     /// Вид списка процессов: groups / tree / flat
     pub view: String,
+    /// Работать с высоким приоритетом, чтобы не тормозить под полной нагрузкой
+    pub high_priority: bool,
+    /// Показывать заряд текстом прямо на панели задач (слева от трея)
+    pub battery_bar: bool,
+    /// Сдвиг надписи на панели задач влево, пикселей (если наезжает на значки)
+    pub battery_bar_offset: i32,
+    /// Показывать заряд отдельными значками в трее
+    pub battery_tray: bool,
+    /// Устройства (id), которые не показывать в трее
+    pub battery_hidden: Vec<String>,
+    /// Предупреждать, когда заряд ниже этого уровня, %
+    pub battery_low: u8,
+    /// Проверять обновления при запуске
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -35,6 +49,13 @@ impl Default for Settings {
             refresh_ms: 1000,
             details: true,
             view: "groups".into(),
+            high_priority: true,
+            battery_bar: true,
+            battery_bar_offset: 0,
+            battery_tray: false,
+            battery_hidden: vec![],
+            battery_low: 15,
+            auto_update: true,
         }
     }
 }

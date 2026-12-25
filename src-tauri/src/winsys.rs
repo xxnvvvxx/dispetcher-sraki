@@ -22,9 +22,10 @@ mod imp {
         RM_PROCESS_INFO,
     };
     use windows::Win32::System::Threading::{
-        OpenProcess, SetPriorityClass, ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS,
-        HIGH_PRIORITY_CLASS, IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
-        PROCESS_SET_INFORMATION, REALTIME_PRIORITY_CLASS,
+        GetCurrentProcess, GetCurrentThread, OpenProcess, SetPriorityClass, SetThreadPriority,
+        ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, HIGH_PRIORITY_CLASS,
+        IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, PROCESS_SET_INFORMATION,
+        REALTIME_PRIORITY_CLASS, THREAD_PRIORITY_HIGHEST,
     };
     use windows::Win32::UI::Shell::{IsUserAnAdmin, ShellExecuteW};
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -54,6 +55,19 @@ mod imp {
 
     pub fn is_admin() -> bool {
         unsafe { IsUserAnAdmin().as_bool() }
+    }
+
+    /// Высокий приоритет самой программе — как у стандартного Диспетчера задач.
+    pub fn boost_self() {
+        unsafe {
+            let _ = SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
+        }
+    }
+
+    pub fn boost_current_thread() {
+        unsafe {
+            let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+        }
     }
 
     pub fn restart_as_admin() -> Result<(), String> {
@@ -166,6 +180,8 @@ mod imp {
     pub fn is_admin() -> bool {
         false
     }
+    pub fn boost_self() {}
+    pub fn boost_current_thread() {}
     pub fn restart_as_admin() -> Result<(), String> {
         Err("Только для Windows".into())
     }

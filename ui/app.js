@@ -94,7 +94,7 @@ function applyTheme() {
    Настройки
    ===================================================================== */
 
-let S = { hotkey: "Ctrl+Alt+D", theme: "graphite", custom: {}, autostart: false, close_to_tray: true, refresh_ms: 1000, details: true, view: "groups" };
+let S = { hotkey: "Ctrl+Alt+D", theme: "graphite", custom: {}, autostart: false, close_to_tray: true, refresh_ms: 1000, details: true, view: "groups", high_priority: true, battery_bar: true, battery_bar_offset: 0, battery_tray: false, battery_hidden: [], battery_low: 15, auto_update: true };
 
 async function saveSettings(patch) {
   const next = Object.assign({}, S, patch);
@@ -139,6 +139,7 @@ function openTab(name) {
   if (name === "hist") loadHistory();
   if (name === "net") loadNet();
   if (name === "startup") loadStartup();
+  if (name === "devices") loadBatteries();
 }
 $$(".tab").forEach((b) => b.addEventListener("click", () => openTab(b.dataset.tab)));
 
@@ -331,8 +332,39 @@ function renderStatus() {
   $("#st-up").textContent = `Время работы: ${fmtUptime(s.uptime)}`;
 }
 
-listen("snapshot", (e) => onSnap(e.payload));
-invoke("snapshot").then((s) => s && s.ts && onSnap(s)).catch(() => {});
+/* Забираем данные сами, а не ждём, пока их пришлют: следующий запрос уходит только
+   после того, как предыдущий снимок отрисован. Раньше снимки приходили каждую секунду
+   независимо от того, успевает ли окно, и под полной нагрузкой копились в очереди —
+   окно зависало, а потом падало. */
+let lastSeq = 0;
+let polling = false;
+async function poll() {
+  if (polling) return;
+  polling = true;
+  const hidden = document.hidden;
+  try {
+    if (!hidden) {
+      const s = await invoke("snapshot", { since: lastSeq });
+      if (s) {
+        lastSeq = s.seq;
+        const t0 = performance.now();
+        onSnap(s);
+        renderCost = performance.now() - t0;
+      }
+    }
+  } catch (e) {
+    console.error(e);
+  } finally {
+    polling = false;
+    // Если отрисовка тяжёлая (слабый ПК или полная нагрузка), сами сбавляем темп.
+    const base = Math.max(250, (S.refresh_ms || 1000) / 2);
+    const delay = hidden ? 1500 : Math.max(base, renderCost * 3);
+    setTimeout(poll, delay);
+  }
+}
+let renderCost = 0;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastSeq = 0; } });
+poll();
 
 /* =====================================================================
    Иконки и описания процессов
@@ -504,8 +536,12 @@ function cells(r) {
   );
 }
 
-function renderProcs() {
+let mouseDown = false;
+addEventListener("mousedown", () => (mouseDown = true), true);
+addEventListener("mouseup", () => { mouseDown = false; }, true);
+function renderProcs(force) {
   if (!snap) return;
+  if (!force && (mouseDown || $("#ctx").style.display === "block")) return;
   const rows = (P.rows = buildRows());
   const html = [];
   rows.forEach((r, i) => {
@@ -559,7 +595,7 @@ $("#p-table tbody").addEventListener("click", (e) => {
   if (!r) return;
   if (r.type === "cat") {
     P.catClosed.has(r.key) ? P.catClosed.delete(r.key) : P.catClosed.add(r.key);
-    renderProcs();
+    renderProcs(true);
     return;
   }
   if (e.target.closest("[data-tw]")) {
@@ -568,12 +604,12 @@ $("#p-table tbody").addEventListener("click", (e) => {
   }
   const k = selKey(r);
   P.sel = P.sel === k && !e.target.closest("[data-tw]") ? null : k;
-  renderProcs();
+  renderProcs(true);
 });
 $("#p-table tbody").addEventListener("dblclick", (e) => {
   const tr = e.target.closest("tr");
   const r = tr && P.rows[+tr.dataset.i];
-  if (r && r.type === "group") { P.open.has(r.name) ? P.open.delete(r.name) : P.open.add(r.name); renderProcs(); }
+  if (r && r.type === "group") { P.open.has(r.name) ? P.open.delete(r.name) : P.open.add(r.name); renderProcs(true); }
 });
 
 $("#p-table thead").addEventListener("click", (e) => {
@@ -582,7 +618,7 @@ $("#p-table thead").addEventListener("click", (e) => {
   const k = th.dataset.k;
   P.sort = P.sort.k === k ? { k, asc: !P.sort.asc } : { k, asc: k === "name" || k === "pid" };
   $$("#p-table th").forEach((x) => { x.classList.toggle("sorted", x.dataset.k === P.sort.k); x.classList.toggle("asc", x.dataset.k === P.sort.k && P.sort.asc); });
-  renderProcs();
+  renderProcs(true);
 });
 $(`#p-table th[data-k="cpu"]`).classList.add("sorted");
 
@@ -629,7 +665,7 @@ $("#p-table tbody").addEventListener("contextmenu", (e) => {
   const r = tr && P.rows[+tr.dataset.i];
   if (!r || r.type === "cat") return;
   P.sel = selKey(r);
-  renderProcs();
+  renderProcs(true);
   const list = selectedProcs();
   const one = list.length === 1;
   const m = $("#ctx");
@@ -885,7 +921,12 @@ $("#h-range").addEventListener("click", (e) => {
   $$("#h-range button").forEach((x) => x.classList.toggle("on", x === b));
   loadHistory();
 });
-setInterval(() => { if (activeTab === "hist") loadHistory(); }, 30000);
+let histBusy = false;
+setInterval(async () => {
+  if (activeTab !== "hist" || document.hidden || histBusy) return;
+  histBusy = true;
+  try { await loadHistory(); } finally { histBusy = false; }
+}, 30000);
 
 /* =====================================================================
    Подключения
@@ -922,7 +963,12 @@ $("#n-table tbody").addEventListener("click", async (e) => {
 });
 $("#n-listen").addEventListener("change", (e) => { NET.listen = e.target.checked; renderNet(); });
 $("#n-nolocal").addEventListener("change", (e) => { NET.nolocal = e.target.checked; renderNet(); });
-setInterval(() => { if (activeTab === "net") loadNet(); }, 3000);
+let netBusy = false;
+setInterval(async () => {
+  if (activeTab !== "net" || document.hidden || netBusy) return;
+  netBusy = true;
+  try { await loadNet(); } finally { netBusy = false; }
+}, 3000);
 
 /* =====================================================================
    Занятые файлы
@@ -1050,7 +1096,13 @@ function renderSettings() {
   if (!HK.recording) $("#hk-view").textContent = prettyHk(S.hotkey);
   $("#o-autostart").checked = !!S.autostart;
   $("#o-tray").checked = !!S.close_to_tray;
+  $("#o-prio").checked = S.high_priority !== false;
   $("#o-refresh").value = String(S.refresh_ms);
+  $("#o-autoupd").checked = S.auto_update !== false;
+  $("#o-battray").checked = !!S.battery_tray;
+  $("#o-batbar").checked = S.battery_bar !== false;
+  $("#o-batoff").value = String(S.battery_bar_offset || 0);
+  $("#o-batlow").value = String(S.battery_low || 15);
 
   $("#themes").innerHTML = Object.entries(PRESETS).map(([k, t]) => {
     const v = t.v;
@@ -1087,7 +1139,13 @@ $("#pickers").addEventListener("input", (e) => {
 });
 $("#o-autostart").onchange = (e) => saveSettings({ autostart: e.target.checked }).catch(() => (e.target.checked = !e.target.checked));
 $("#o-tray").onchange = (e) => saveSettings({ close_to_tray: e.target.checked });
+$("#o-prio").onchange = (e) => saveSettings({ high_priority: e.target.checked });
 $("#o-refresh").onchange = (e) => saveSettings({ refresh_ms: +e.target.value });
+$("#o-autoupd").onchange = (e) => saveSettings({ auto_update: e.target.checked });
+$("#o-battray").onchange = (e) => saveSettings({ battery_tray: e.target.checked }).then(() => renderBatteries());
+$("#o-batbar").onchange = (e) => saveSettings({ battery_bar: e.target.checked }).then(() => renderBatteries());
+$("#o-batoff").onchange = (e) => saveSettings({ battery_bar_offset: +e.target.value });
+$("#o-batlow").onchange = (e) => saveSettings({ battery_low: +e.target.value });
 $("#o-admin").onclick = () => invoke("restart_as_admin").catch(fail);
 $("#o-quit").onclick = () => invoke("quit_app");
 
@@ -1105,3 +1163,141 @@ invoke("is_admin").then((admin) => {
 
 invoke("get_settings").then((s) => { if (s) S = s; applySettings(); }).catch(() => applySettings());
 openTab("procs");
+
+
+/* =====================================================================
+   Устройства: заряд беспроводных мышек, наушников, геймпадов
+   ===================================================================== */
+
+const BAT_ICONS = {
+  mouse: '<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/>',
+  headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  gamepad: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.6a2.5 2.5 0 0 1-4.4 1.1L14.5 15h-5L8 17.2a2.5 2.5 0 0 1-4.4-1.1L3 12.5A4 4 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="12" r=".6"/><circle cx="17.5" cy="13.5" r=".6"/>',
+  other: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/>',
+};
+const BAT_KIND = { mouse: "Мышь", keyboard: "Клавиатура", headphones: "Наушники", gamepad: "Геймпад", other: "Устройство" };
+const batColor = (b) => (!b.connected ? "var(--muted)" : b.level > 50 ? "#2fb87a" : b.level > 20 ? "#e0962a" : "#e5484d");
+let BAT = [];
+
+async function loadBatteries(kick) {
+  try {
+    if (kick) { await invoke("refresh_batteries"); await new Promise((r) => setTimeout(r, 1600)); }
+    BAT = (await invoke("batteries")) || [];
+  } catch { /* в браузере без Tauri */ }
+  renderBatteries();
+}
+
+function renderBatteries() {
+  const hidden = new Set(S.battery_hidden || []);
+  const grid = $("#bat-grid");
+  if (grid) {
+    grid.innerHTML = BAT.length ? BAT.map((b) => {
+      const lc = batColor(b);
+      return `<div class="bat${b.connected ? "" : " off"}" style="--lc:${lc}">
+        <div class="bat-h"><div class="bat-ic"><svg viewBox="0 0 24 24">${BAT_ICONS[b.kind] || BAT_ICONS.other}</svg></div>
+          <div class="bat-name"><b title="${esc(b.name)}">${esc(b.name)}</b><span>${BAT_KIND[b.kind] || "Устройство"} · ${b.source === "xbox" ? "Xbox" : "Bluetooth"}</span></div>
+          <div class="bat-lvl">${b.approx ? "≈" : ""}${b.level}%</div></div>
+        <div class="bat-meter"><i style="width:${b.level}%"></i></div>
+        <div class="bat-f"><span>${b.connected ? (b.level <= (S.battery_low || 15) ? "Пора заряжать" : "Подключено") : "Не подключено — последнее значение"}</span>
+          ${b.connected && (S.battery_bar !== false || S.battery_tray) ? `<label><span class="sw"><input type="checkbox" data-bat="${esc(b.id)}" ${hidden.has(b.id) ? "" : "checked"}><i></i></span>показывать</label>` : ""}</div>
+      </div>`;
+    }).join("") : `<div class="bat-empty"><b>Беспроводных устройств с зарядом не видно</b>Подключи мышку, наушники или геймпад по Bluetooth — заряд появится здесь и на панели задач.</div>`;
+  }
+  const on = BAT.filter((b) => b.connected).slice(0, 3);
+  $("#st-bat").innerHTML = on.map((b) => `<span style="--lc:${batColor(b)}" title="${esc(b.name)}">${BAT_KIND[b.kind] || "Устр."} ${b.level}%</span>`).join("");
+}
+
+$("#bat-refresh").onclick = () => loadBatteries(true);
+$("#bat-grid").addEventListener("change", (e) => {
+  const id = e.target.dataset.bat;
+  if (!id) return;
+  const hidden = new Set(S.battery_hidden || []);
+  e.target.checked ? hidden.delete(id) : hidden.add(id);
+  saveSettings({ battery_hidden: [...hidden] });
+});
+loadBatteries();
+setInterval(() => { if (!document.hidden) loadBatteries(); }, 30000);
+
+/* =====================================================================
+   Обновления
+   ===================================================================== */
+
+const UPD = { info: null, busy: false };
+
+function renderUpdate(msg) {
+  const i = UPD.info;
+  $$(".cur-ver").forEach((x) => (x.textContent = $("#ver").textContent));
+  $("#upd-sub").textContent = msg || (i ? `Доступна версия ${i.version}` : "");
+  $("#upd-install").hidden = !i || UPD.busy;
+  $("#upd-install").textContent = i ? `Обновить до ${i.version}` : "Обновить";
+  $("#upd-check").disabled = UPD.busy;
+  const pill = $("#st-upd");
+  pill.hidden = !i;
+  if (i) pill.textContent = `Обновление ${i.version}`;
+}
+
+async function checkUpdate(silent) {
+  if (UPD.busy) return;
+  UPD.busy = true; renderUpdate(silent ? "" : "Проверяю…");
+  try {
+    UPD.info = await invoke("check_update");
+    UPD.busy = false;
+    renderUpdate(UPD.info ? "" : "Стоит последняя версия");
+    if (UPD.info && silent) toast(`Вышла версия ${UPD.info.version} — обновиться можно в «Параметрах»`);
+  } catch (e) {
+    UPD.busy = false;
+    renderUpdate(silent ? "" : String(e));
+  }
+}
+
+async function installUpdate() {
+  if (!UPD.info || UPD.busy) return;
+  UPD.busy = true; renderUpdate("Скачиваю…");
+  const bar = $("#upd-bar"); bar.hidden = false;
+  const t = setInterval(async () => {
+    try {
+      const [done, total] = await invoke("update_progress");
+      if (total) { bar.firstElementChild.style.width = Math.min(100, (done / total) * 100).toFixed(0) + "%"; $("#upd-sub").textContent = `Скачиваю… ${fmtB(done)} из ${fmtB(total)}`; }
+    } catch {}
+  }, 300);
+  try {
+    await invoke("install_update");
+    $("#upd-sub").textContent = "Устанавливаю, программа перезапустится…";
+  } catch (e) {
+    clearInterval(t); bar.hidden = true; UPD.busy = false;
+    renderUpdate(String(e));
+  }
+}
+
+$("#upd-check").onclick = () => checkUpdate(false);
+$("#upd-install").onclick = installUpdate;
+$("#st-upd").onclick = () => { openTab("settings"); installUpdate(); };
+renderUpdate();
+setTimeout(() => { if (S.auto_update !== false && T) checkUpdate(true); }, 4000);
+
+/* =====================================================================
+   Замена Диспетчера задач (Ctrl+Shift+Esc)
+   ===================================================================== */
+
+function renderTaskmgr(st) {
+  $("#o-taskmgr").checked = !!(st && st.replaced);
+  $("#tm-hint").textContent = st && st.other
+    ? `Сейчас Ctrl+Shift+Esc перехватывает другая программа: ${st.other}. Включишь — будет открываться Диспетчер Сраки.`
+    : "Перед удалением программы выключи этот пункт, иначе Ctrl+Shift+Esc перестанет открывать что-либо.";
+}
+invoke("taskmgr_status").then(renderTaskmgr).catch(() => {});
+$("#o-taskmgr").onchange = async (e) => {
+  const want = e.target.checked;
+  e.target.disabled = true;
+  try {
+    const st = await invoke("set_taskmgr", { on: want });
+    renderTaskmgr(st);
+    toast(want ? "Готово: Ctrl+Shift+Esc теперь открывает Диспетчер Сраки" : "Ctrl+Shift+Esc снова открывает стандартный Диспетчер задач");
+  } catch (err) {
+    e.target.checked = !want;
+    fail(err);
+  } finally {
+    e.target.disabled = false;
+  }
+};

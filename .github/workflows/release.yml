@@ -1,0 +1,43 @@
+name: Выпустить обновление
+
+# Запуск вручную: вкладка Actions → «Выпустить обновление» → Run workflow.
+# Перед запуском подними "version" в package.json (например 0.3.0 → 0.3.1).
+# Программа у всех сама увидит новую версию и предложит обновиться.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Зависимости
+        run: npm install
+
+      - name: Сборка и релиз
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Диспетчер Сраки v__VERSION__
+          releaseBody: Новая версия. Обновится само — в программе: Параметры → Обновления.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
